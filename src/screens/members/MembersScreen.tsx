@@ -2,21 +2,23 @@ import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
-  StyleSheet,
   FlatList,
   TouchableOpacity,
-  TextInput,
   RefreshControl,
-  ActivityIndicator,
   Alert,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
-import { Icon } from 'react-native-paper';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { useTheme } from '../../theme/ThemeContext';
 import api from '../../api/api';
 import { Member } from '../../types';
+import { PremiumCard, PremiumHeader, PremiumInput, PremiumButton, EmptyState, ListSkeleton } from '../../components';
+import { spacing, typography } from '../../theme';
 
 const MembersScreen = () => {
   const navigation = useNavigation<any>();
+  const { colors: themeColors } = useTheme();
   const [members, setMembers] = useState<Member[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -48,7 +50,7 @@ const MembersScreen = () => {
       setMembers(response.data);
       setFilteredMembers(response.data);
     } catch (error) {
-      console.error('Error fetching members:', error);
+      console.error('[v0] Error fetching members:', error);
       Alert.alert('Error', 'Failed to fetch members');
     } finally {
       setLoading(false);
@@ -74,250 +76,205 @@ const MembersScreen = () => {
     }
   };
 
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'ACTIVE':
+        return themeColors.success;
+      case 'EXPIRED':
+        return themeColors.danger;
+      case 'INACTIVE':
+        return themeColors.warning;
+      default:
+        return themeColors.textSecondary;
+    }
+  };
+
   const renderMemberItem = ({ item }: { item: Member }) => (
-    <TouchableOpacity
-      style={styles.memberCard}
+    <PremiumCard
       onPress={() => navigation.navigate('MemberDetail', { memberId: item.id })}
+      variant="elevated"
+      style={{ marginBottom: spacing.margin.base }}
     >
-      <View style={styles.avatarContainer}>
-        <Text style={styles.avatarText}>
-          {item.firstName.charAt(0)}
-          {item.lastName.charAt(0)}
-        </Text>
-      </View>
-      <View style={styles.memberInfo}>
-        <Text style={styles.memberName}>
-          {item.firstName} {item.lastName}
-        </Text>
-        <Text style={styles.memberEmail}>{item.email || 'No email'}</Text>
-        <Text style={styles.memberPhone}>{item.phone}</Text>
-      </View>
-      <View style={styles.statusContainer}>
-        <View
-          style={[
-            styles.statusBadge,
-            { backgroundColor: `${getStatusColor(item.status)}20` },
-          ]}
-        >
-          <Text style={[styles.statusText, { color: getStatusColor(item.status) }]}>
-            {item.status}
-          </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
+          <View
+            style={{
+              width: 48,
+              height: 48,
+              borderRadius: 24,
+              backgroundColor: themeColors.primary,
+              justifyContent: 'center',
+              alignItems: 'center',
+              opacity: 0.8,
+            }}
+          >
+            <Text
+              style={{
+                color: '#ffffff',
+                fontSize: 16,
+                fontWeight: '600',
+              }}
+            >
+              {item.firstName.charAt(0)}
+              {item.lastName.charAt(0)}
+            </Text>
+          </View>
+          <View style={{ flex: 1, marginLeft: spacing.margin.base }}>
+            <Text
+              style={{
+                ...typography.bodyEmphasized,
+                color: themeColors.text,
+                marginBottom: spacing.margin.xs,
+              }}
+            >
+              {item.firstName} {item.lastName}
+            </Text>
+            <Text
+              style={{
+                ...typography.bodySmall,
+                color: themeColors.textSecondary,
+                marginBottom: spacing.margin.xs,
+              }}
+            >
+              {item.email || 'No email'}
+            </Text>
+            <Text
+              style={{
+                ...typography.caption,
+                color: themeColors.textTertiary,
+              }}
+            >
+              {item.phone}
+            </Text>
+          </View>
         </View>
-        <Icon source="chevron-right" size={20} color="#64748B" />
+        <View style={{ alignItems: 'flex-end', marginLeft: spacing.margin.base }}>
+          <View
+            style={{
+              paddingHorizontal: spacing.padding.sm,
+              paddingVertical: spacing.padding.xs,
+              borderRadius: spacing.radius.md,
+              backgroundColor: getStatusColor(item.status) + '20',
+              marginBottom: spacing.margin.sm,
+            }}
+          >
+            <Text
+              style={{
+                ...typography.caption,
+                color: getStatusColor(item.status),
+                fontWeight: '600',
+              }}
+            >
+              {item.status}
+            </Text>
+          </View>
+          <MaterialCommunityIcons
+            name="chevron-right"
+            size={20}
+            color={themeColors.textSecondary}
+          />
+        </View>
       </View>
-    </TouchableOpacity>
+    </PremiumCard>
   );
 
   if (loading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#3B82F6" />
-      </View>
+      <SafeAreaView style={{ flex: 1, backgroundColor: themeColors.background }}>
+        <PremiumHeader title="Members" />
+        <View style={{ flex: 1, paddingHorizontal: spacing.padding.base, paddingTop: spacing.padding.lg }}>
+          <ListSkeleton itemCount={5} />
+        </View>
+      </SafeAreaView>
     );
   }
 
   return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Members</Text>
-        <Text style={styles.subtitle}>
-          {filteredMembers.length} members found
-        </Text>
-      </View>
-
-      <View style={styles.searchContainer}>
-        <Icon source="magnify" size={20} color="#64748B" />
-        <TextInput
-          style={styles.searchInput}
-          placeholder="Search members..."
-          value={searchTerm}
-          onChangeText={setSearchTerm}
-        />
-      </View>
+    <SafeAreaView style={{ flex: 1, backgroundColor: themeColors.background }} edges={['top', 'left', 'right']}>
+      <PremiumHeader
+        title="Members"
+        subtitle={`${filteredMembers.length} members`}
+      />
 
       <FlatList
         data={filteredMembers}
         keyExtractor={(item) => item.id.toString()}
         renderItem={renderMemberItem}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={{
+          paddingHorizontal: spacing.padding.base,
+          paddingVertical: spacing.padding.base,
+          paddingBottom: spacing.padding.xxxl,
+        }}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }
+        ListHeaderComponent={
+          <PremiumInput
+            placeholder="Search members..."
+            value={searchTerm}
+            onChangeText={setSearchTerm}
+            icon={<MaterialCommunityIcons name="magnify" size={20} color={themeColors.textSecondary} />}
+            style={{ marginBottom: spacing.margin.lg }}
+          />
+        }
         ListEmptyComponent={
-          <View style={styles.emptyContainer}>
-            <Icon source="account-search" size={48} color="#64748B" />
-            <Text style={styles.emptyText}>No members found</Text>
-          </View>
+          <EmptyState
+            icon={<MaterialCommunityIcons name="account-search-outline" size={48} color={themeColors.textSecondary} />}
+            title="No members found"
+            description={searchTerm ? 'Try adjusting your search' : 'Create a new member to get started'}
+            action={
+              <PremiumButton
+                onPress={() => navigation.navigate('CreateMember')}
+                title="Add Member"
+                variant="primary"
+                size="md"
+              />
+            }
+          />
         }
       />
 
       {/* Floating Action Buttons */}
-      <View style={styles.fabContainer}>
+      <View
+        style={{
+          position: 'absolute',
+          right: spacing.padding.lg,
+          bottom: spacing.padding.lg,
+          alignItems: 'flex-end',
+          gap: spacing.gap.base,
+        }}
+      >
         <TouchableOpacity
-          style={styles.fabSecondary}
+          style={{
+            width: 48,
+            height: 48,
+            borderRadius: 24,
+            backgroundColor: themeColors.primary,
+            opacity: 0.9,
+            justifyContent: 'center',
+            alignItems: 'center',
+          }}
           onPress={() => navigation.navigate('AssignMembership')}
         >
-          <Icon source="account-plus" size={20} color="#FFFFFF" />
+          <MaterialCommunityIcons name="account-plus" size={20} color="#ffffff" />
         </TouchableOpacity>
         <TouchableOpacity
-          style={styles.fab}
+          style={{
+            width: 56,
+            height: 56,
+            borderRadius: 28,
+            backgroundColor: themeColors.primary,
+            justifyContent: 'center',
+            alignItems: 'center',
+          }}
           onPress={() => navigation.navigate('CreateMember')}
         >
-          <Icon source="plus" size={24} color="#FFFFFF" />
+          <MaterialCommunityIcons name="plus" size={28} color="#ffffff" />
         </TouchableOpacity>
       </View>
-    </View>
+    </SafeAreaView>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F8FAFC',
-  },
-  header: {
-    padding: 16,
-    paddingTop: 40,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: '#0F172A',
-  },
-  subtitle: {
-    fontSize: 14,
-    color: '#64748B',
-    marginTop: 4,
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  searchContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    marginHorizontal: 16,
-    marginBottom: 16,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  searchInput: {
-    flex: 1,
-    paddingVertical: 12,
-    paddingHorizontal: 8,
-    fontSize: 16,
-  },
-  listContent: {
-    paddingHorizontal: 16,
-    paddingBottom: 100,
-  },
-  memberCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
-    elevation: 1,
-  },
-  avatarContainer: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: '#3B82F6',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  avatarText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  memberInfo: {
-    flex: 1,
-    marginLeft: 12,
-  },
-  memberName: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#0F172A',
-  },
-  memberEmail: {
-    fontSize: 14,
-    color: '#64748B',
-    marginTop: 2,
-  },
-  memberPhone: {
-    fontSize: 12,
-    color: '#64748B',
-    marginTop: 2,
-  },
-  statusContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  statusBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
-    marginRight: 8,
-  },
-  statusText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  emptyContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 48,
-  },
-  emptyText: {
-    fontSize: 16,
-    color: '#64748B',
-    marginTop: 12,
-  },
-  fabContainer: {
-    position: 'absolute',
-    right: 16,
-    bottom: 24,
-    alignItems: 'flex-end',
-  },
-  fab: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: '#3B82F6',
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    elevation: 5,
-    marginTop: 12,
-  },
-  fabSecondary: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: '#8B5CF6',
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    elevation: 5,
-  },
-});
 
 export default MembersScreen;
 

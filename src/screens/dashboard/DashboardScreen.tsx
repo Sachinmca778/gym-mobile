@@ -1,49 +1,34 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
-  StyleSheet,
   ScrollView,
   TouchableOpacity,
   RefreshControl,
-  ActivityIndicator,
   Alert,
   Platform,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { Icon } from 'react-native-paper';
-import * as SecureStore from 'expo-secure-store';
-import { LinearGradient } from 'expo-linear-gradient';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../theme/ThemeContext';
 import api from '../../api/api';
 import { DashboardSummary } from '../../types';
 import { API_BASE_URL } from '../../utils/constants';
 import { getRolePermissions } from '../../utils/permissions';
+import { PremiumCard, PremiumButton, PremiumHeader, EmptyState } from '../../components';
+import { spacing, typography, shadows } from '../../theme';
 
 const DashboardScreen = () => {
   const navigation = useNavigation<any>();
   const { user } = useAuth();
+  const { colors: themeColors, isDark } = useTheme();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
 
   const permissions = getRolePermissions(user?.role || '');
-
-  /* ===================== STORAGE HELPERS ===================== */
-
-  const getToken = () => {
-    return localStorage.getItem('accessToken');
-  };
-
-  const clearAllStorage = () => {
-    localStorage.removeItem('accessToken');
-    localStorage.removeItem('refreshToken');
-    localStorage.removeItem('userRole');
-    localStorage.removeItem('username');
-    localStorage.removeItem('userId');
-  };
-
-  /* ===================== API ===================== */
 
   useEffect(() => {
     fetchDashboardData();
@@ -54,7 +39,7 @@ const DashboardScreen = () => {
       const response = await api.get('/gym/members/dashboard/summary');
       setSummary(response.data);
     } catch (error) {
-      console.error('Dashboard error:', error);
+      console.error('[v0] Dashboard error:', error);
     } finally {
       setLoading(false);
     }
@@ -66,21 +51,22 @@ const DashboardScreen = () => {
     setRefreshing(false);
   };
 
-  /* ===================== LOGOUT ===================== */
-
   const performLogout = async () => {
     try {
-      const token = await getToken();
-
+      const token = localStorage.getItem('accessToken');
       if (token) {
         await fetch(`${API_BASE_URL}/gym/auth/logout?token=${token}`, {
           method: 'POST',
         });
       }
     } catch (error) {
-      console.error('Logout API error:', error);
+      console.error('[v0] Logout API error:', error);
     } finally {
-      await clearAllStorage();
+      localStorage.removeItem('accessToken');
+      localStorage.removeItem('refreshToken');
+      localStorage.removeItem('userRole');
+      localStorage.removeItem('username');
+      localStorage.removeItem('userId');
 
       navigation.reset({
         index: 0,
@@ -90,14 +76,12 @@ const DashboardScreen = () => {
   };
 
   const handleLogout = () => {
-    // WEB
     if (Platform.OS === 'web') {
       const ok = window.confirm('Are you sure you want to logout?');
       if (ok) performLogout();
       return;
     }
 
-    // MOBILE
     Alert.alert(
       'Logout',
       'Are you sure you want to logout?',
@@ -111,25 +95,29 @@ const DashboardScreen = () => {
 
   if (loading) {
     return (
-      <View style={styles.loader}>
-        <ActivityIndicator size="large" color="#4F46E5" />
-      </View>
+      <SafeAreaView style={{ flex: 1, backgroundColor: themeColors.background }}>
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+          <EmptyState
+            title="Loading..."
+            description="Fetching your dashboard data"
+          />
+        </View>
+      </SafeAreaView>
     );
   }
 
   const stats = [
-    { label: 'Total Users', value: summary?.totalUsers || 0, icon: 'account-group', color: '#4F46E5' },
-    { label: 'Active Users', value: summary?.activeUsers || 0, icon: 'check-circle', color: '#10B981' },
-    { label: 'Staff', value: summary?.staffCount || 0, icon: 'account-tie', color: '#F59E0B' },
-    { label: 'Members', value: summary?.memberCount || 0, icon: 'account', color: '#6366F1' },
-    { label: 'Trainers', value: summary?.trainerCount || 0, icon: 'dumbbell', color: '#EC4899' },
+    { label: 'Total Users', value: summary?.totalUsers || 0, icon: 'account-group' },
+    { label: 'Active Users', value: summary?.activeUsers || 0, icon: 'check-circle' },
+    { label: 'Staff', value: summary?.staffCount || 0, icon: 'account-tie' },
+    { label: 'Members', value: summary?.memberCount || 0, icon: 'account' },
+    { label: 'Trainers', value: summary?.trainerCount || 0, icon: 'dumbbell' },
     ...(permissions.canViewFinancialReports
       ? [
           {
             label: 'Revenue',
             value: `₹${summary?.totalPaymentsCurrentMonth || 0}`,
             icon: 'currency-inr',
-            color: '#14B8A6',
           },
         ]
       : []),
@@ -140,7 +128,7 @@ const DashboardScreen = () => {
       ? [{ label: 'Add Gym', icon: 'home-plus', screen: 'Gyms' }]
       : []),
     ...(permissions.canCreateMembershipPlan
-      ? [{ label: 'Create MembershipPlan', icon: 'card-plus', screen: 'CreateMembershipPlan' }]
+      ? [{ label: 'Create Plan', icon: 'card-plus', screen: 'CreateMembershipPlan' }]
       : []),
     ...(permissions.canManageUsers
       ? [{ label: 'Add User', icon: 'account-plus', screen: 'Signup' }]
@@ -154,167 +142,116 @@ const DashboardScreen = () => {
   ];
 
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={{ paddingBottom: 30 }}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-      showsVerticalScrollIndicator={false}
+    <SafeAreaView
+      style={{ flex: 1, backgroundColor: themeColors.background }}
+      edges={['top', 'left', 'right']}
     >
-      <LinearGradient
-        colors={['rgb(0 0 0)', 'rgb(99, 102, 241)']}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={styles.header}
+      <PremiumHeader
+        title="Dashboard"
+        subtitle={`Welcome, ${user?.username || 'User'}`}
+        rightAction={{
+          icon: <MaterialCommunityIcons name="logout" size={24} color={themeColors.primary} />,
+          onPress: handleLogout,
+        }}
+      />
+
+      <ScrollView
+        contentContainerStyle={{
+          paddingHorizontal: spacing.padding.base,
+          paddingVertical: spacing.padding.lg,
+          paddingBottom: spacing.padding.xxxl,
+        }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        showsVerticalScrollIndicator={false}
       >
-        <View>
-          <Text style={styles.welcome}>Welcome back,</Text>
-          <Text style={styles.username}>{user?.username || 'Admin'} 👋</Text>
-        </View>
-
-        <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
-          <Icon source="logout" size={22} color="#fff" />
-        </TouchableOpacity>
-      </LinearGradient>
-
-      {/* STATS */}
-      <View style={styles.statsWrapper}>
-        {stats.map((item, index) => (
-          <View key={index} style={styles.statCard}>
-            <View style={[styles.iconCircle, { backgroundColor: `${item.color}20` }]}>
-              <Icon source={item.icon} size={22} color={item.color} />
-            </View>
-            <Text style={styles.statValue}>{item.value}</Text>
-            <Text style={styles.statLabel}>{item.label}</Text>
-          </View>
-        ))}
-      </View>
-
-      {/* QUICK ACTIONS */}
-      {quickActions.length > 0 && (
-        <>
-          <Text style={styles.sectionTitle}>Quick Actions</Text>
-          <View style={styles.actionsWrapper}>
-            {quickActions.map((action, index) => (
-              <TouchableOpacity
-                key={index}
-                style={styles.actionCard}
-                onPress={() => navigation.navigate(action.screen)}
-              >
-                <Icon source={action.icon} size={24} color="#4F46E5" />
-                <Text style={styles.actionText}>{action.label}</Text>
-              </TouchableOpacity>
+        {/* Stats Grid */}
+        <View style={{ marginBottom: spacing.margin.xl }}>
+          <Text
+            style={{
+              ...typography.h3,
+              color: themeColors.text,
+              marginBottom: spacing.margin.lg,
+            }}
+          >
+            Overview
+          </Text>
+          <View style={{ gap: spacing.gap.base }}>
+            {stats.map((item, index) => (
+              <PremiumCard key={index} variant="elevated">
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                  }}
+                >
+                  <View style={{ flex: 1 }}>
+                    <Text
+                      style={{
+                        ...typography.bodySmallEmphasized,
+                        color: themeColors.textSecondary,
+                        marginBottom: spacing.margin.xs,
+                      }}
+                    >
+                      {item.label}
+                    </Text>
+                    <Text
+                      style={{
+                        ...typography.h2,
+                        color: themeColors.text,
+                      }}
+                    >
+                      {item.value}
+                    </Text>
+                  </View>
+                  <MaterialCommunityIcons
+                    name={item.icon as any}
+                    size={32}
+                    color={themeColors.primary}
+                    style={{ opacity: 0.3 }}
+                  />
+                </View>
+              </PremiumCard>
             ))}
           </View>
-        </>
-      )}
-    </ScrollView>
+        </View>
+
+        {/* Quick Actions */}
+        {quickActions.length > 0 && (
+          <View>
+            <Text
+              style={{
+                ...typography.h3,
+                color: themeColors.text,
+                marginBottom: spacing.margin.lg,
+              }}
+            >
+              Quick Actions
+            </Text>
+            <View style={{ gap: spacing.gap.base }}>
+              {quickActions.map((action, index) => (
+                <PremiumButton
+                  key={index}
+                  onPress={() => navigation.navigate(action.screen)}
+                  title={action.label}
+                  variant="secondary"
+                  size="lg"
+                  fullWidth
+                  icon={
+                    <MaterialCommunityIcons
+                      name={action.icon as any}
+                      size={20}
+                      color={themeColors.primary}
+                    />
+                  }
+                />
+              ))}
+            </View>
+          </View>
+        )}
+      </ScrollView>
+    </SafeAreaView>
   );
 };
 
 export default DashboardScreen;
-
-/* ===================== STYLES ===================== */
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F3F4F6',
-  },
-  loader: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-
-  header: {
-    paddingTop: 60,
-    paddingBottom: 30,
-    paddingHorizontal: 20,
-    borderBottomLeftRadius: 30,
-    borderBottomRightRadius: 30,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  welcome: {
-    color: '#E0E7FF',
-    fontSize: 14,
-  },
-  username: {
-    color: '#FFFFFF',
-    fontSize: 22,
-    fontWeight: '700',
-    marginTop: 4,
-  },
-  logoutBtn: {
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    padding: 10,
-    borderRadius: 12,
-  },
-
-  statsWrapper: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    marginTop: 20,
-  },
-  statCard: {
-    width: '48%',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 18,
-    padding: 18,
-    marginBottom: 16,
-    elevation: 5,
-  },
-  iconCircle: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  statValue: {
-    fontSize: 20,
-    fontWeight: '700',
-    marginTop: 10,
-    color: '#111827',
-  },
-  statLabel: {
-    fontSize: 13,
-    color: '#6B7280',
-    marginTop: 4,
-  },
-
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    marginTop: 10,
-    marginBottom: 15,
-    paddingHorizontal: 20,
-    color: '#111827',
-  },
-
-  actionsWrapper: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-  },
-  actionCard: {
-    width: '48%',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 18,
-    padding: 16,
-    marginBottom: 15,
-    flexDirection: 'row',
-    alignItems: 'center',
-    elevation: 3,
-  },
-  actionText: {
-    marginLeft: 12,
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#111827',
-  },
-});
