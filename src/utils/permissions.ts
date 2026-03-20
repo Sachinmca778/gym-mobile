@@ -195,19 +195,19 @@ const rolePermissions: Record<UserRole, RolePermissions> = {
 
   MEMBER: {
     // Navigation tabs
-    canViewDashboard: false,
-    canViewMembers: false,
+    canViewDashboard: true,
+    canViewMembers: true,
     canViewAttendance: true,
     canViewPayments: false,
     canViewProfile: true,
 
     // Screen access
-    canCreateMember: false,
-    canEditMember: false,
-    canViewMemberDetails: false,
+    canCreateMember: true,
+    canEditMember: true,
+    canViewMemberDetails: true,
     canAssignMembership: false,
     canCreateMembershipPlan: false,
-    canViewMemberships: true,
+    canViewMemberships: false,
     canRecordPayment: false,
     canViewProgress: true,
     canUpdateProgress: false,
