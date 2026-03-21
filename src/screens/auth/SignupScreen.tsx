@@ -2,22 +2,23 @@ import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
-  TextInput,
-  TouchableOpacity,
-  StyleSheet,
   KeyboardAvoidingView,
   Platform,
   Alert,
-  ActivityIndicator,
   ScrollView,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Picker } from '@react-native-picker/picker';
 import { useNavigation } from '@react-navigation/native';
+import { useTheme } from '../../theme/ThemeContext';
 import api from '../../api/api';
 import { Gym } from '../../types';
+import { PremiumInput, PremiumButton, PremiumCard } from '../../components';
+import { spacing, typography } from '../../theme';
 
 const SignupScreen = () => {
   const navigation = useNavigation<any>();
+  const { colors: themeColors } = useTheme();
   const [isLoading, setIsLoading] = useState(false);
   const [gyms, setGyms] = useState<Gym[]>([]);
   const [currentUserRole, setCurrentUserRole] = useState<string>('');
@@ -34,14 +35,12 @@ const SignupScreen = () => {
     gym: '',
   });
 
-  // Role assignment mapping - defines which roles each user can assign
   const roleAssignmentMap: Record<string, string[]> = {
     SUPER_USER: ['SUPER_USER', 'ADMIN', 'RECEPTIONIST', 'TRAINER', 'MEMBER'],
     ADMIN: ['RECEPTIONIST', 'TRAINER', 'MEMBER'],
     RECEPTIONIST: ['MEMBER', 'TRAINER'],
   };
 
-  // Get available roles based on current user role
   const getAvailableRoles = (): { label: string; value: string }[] => {
     const availableRoles = roleAssignmentMap[currentUserRole] || ['MEMBER'];
     return availableRoles.map(role => ({
@@ -51,14 +50,12 @@ const SignupScreen = () => {
   };
 
   useEffect(() => {
-    // Get current user role from localStorage
     const userRole = localStorage.getItem('userRole') || '';
     const gymIdStr = localStorage.getItem('gymId');
 
     setCurrentUserRole(userRole);
     setIsSuperUser(userRole === 'SUPER_USER');
 
-    // If user is not SUPER_USER, auto-fill gymId from localStorage
     if (userRole !== 'SUPER_USER' && gymIdStr) {
       setFormData(prev => ({ ...prev, gym: gymIdStr }));
     }
@@ -70,7 +67,7 @@ const SignupScreen = () => {
         const response = await api.get('/gym/gyms/active');
         setGyms(response.data);
       } catch (error) {
-        console.error('Error fetching gyms:', error);
+        console.error('[v0] Error fetching gyms:', error);
       }
     };
 
@@ -128,248 +125,189 @@ const SignupScreen = () => {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    <SafeAreaView
+      style={{
+        flex: 1,
+        backgroundColor: themeColors.background,
+      }}
+      edges={['top', 'left', 'right']}
     >
-      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-        <View style={styles.content}>
-          <View style={styles.header}>
-            <Text style={styles.title}>Create Account</Text>
-            <Text style={styles.subtitle}>Join Gym CRM today</Text>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <ScrollView
+          contentContainerStyle={{
+            flexGrow: 1,
+            paddingHorizontal: spacing.padding.base,
+            paddingVertical: spacing.padding.lg,
+          }}
+          keyboardShouldPersistTaps="handled"
+        >
+          {/* Header */}
+          <View style={{ marginBottom: spacing.margin.xl, alignItems: 'center' }}>
+            <Text
+              style={{
+                ...typography.h1,
+                color: themeColors.text,
+                marginBottom: spacing.margin.base,
+              }}
+            >
+              Create Account
+            </Text>
+            <Text
+              style={{
+                ...typography.body,
+                color: themeColors.textSecondary,
+                textAlign: 'center',
+              }}
+            >
+              Join the gym management platform
+            </Text>
           </View>
 
-          <View style={styles.form}>
-            <View style={styles.row}>
-              <View style={styles.halfWidth}>
-                <Text style={styles.label}>First Name *</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="First Name"
-                  value={formData.firstName}
-                  onChangeText={(value) => handleChange('firstName', value)}
-                />
-              </View>
-              <View style={styles.halfWidth}>
-                <Text style={styles.label}>Last Name *</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="Last Name"
-                  value={formData.lastName}
-                  onChangeText={(value) => handleChange('lastName', value)}
-                />
+          {/* Form */}
+          <View style={{ gap: spacing.gap.lg, marginBottom: spacing.margin.xl }}>
+            {/* Name Fields */}
+            <View style={{ gap: spacing.gap.base }}>
+              <Text style={{ ...typography.bodySmallEmphasized, color: themeColors.text }}>
+                Name
+              </Text>
+              <View style={{ flexDirection: 'row', gap: spacing.gap.base }}>
+                <View style={{ flex: 1 }}>
+                  <PremiumInput
+                    placeholder="First Name"
+                    value={formData.firstName}
+                    onChangeText={(value) => handleChange('firstName', value)}
+                    editable={!isLoading}
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <PremiumInput
+                    placeholder="Last Name"
+                    value={formData.lastName}
+                    onChangeText={(value) => handleChange('lastName', value)}
+                    editable={!isLoading}
+                  />
+                </View>
               </View>
             </View>
 
-            <Text style={styles.label}>Username *</Text>
-            <TextInput
-              style={styles.input}
+            <PremiumInput
+              label="Username"
               placeholder="Choose a username"
               value={formData.username}
               onChangeText={(value) => handleChange('username', value)}
               autoCapitalize="none"
+              editable={!isLoading}
             />
 
-            <Text style={styles.label}>Email *</Text>
-            <TextInput
-              style={styles.input}
+            <PremiumInput
+              label="Email"
               placeholder="Enter your email"
               value={formData.email}
               onChangeText={(value) => handleChange('email', value)}
               keyboardType="email-address"
               autoCapitalize="none"
+              editable={!isLoading}
             />
 
-            <Text style={styles.label}>Phone *</Text>
-            <TextInput
-              style={styles.input}
+            <PremiumInput
+              label="Phone"
               placeholder="Enter your phone number"
               value={formData.phone}
               onChangeText={(value) => handleChange('phone', value)}
               keyboardType="phone-pad"
+              editable={!isLoading}
             />
 
-            <Text style={styles.label}>Role *</Text>
-            <View style={styles.pickerContainer}>
-              <Picker
-                selectedValue={selectedRole}
-                onValueChange={(value) => setSelectedRole(value)}
-                style={styles.picker}
+            {/* Role Selection */}
+            <View>
+              <Text
+                style={{
+                  ...typography.bodySmallEmphasized,
+                  color: themeColors.text,
+                  marginBottom: spacing.margin.sm,
+                }}
               >
-                {getAvailableRoles().map((role) => (
-                  <Picker.Item key={role.value} label={role.label} value={role.value} />
-                ))}
-              </Picker>
+                Role
+              </Text>
+              <PremiumCard variant="elevated">
+                <Picker
+                  selectedValue={selectedRole}
+                  onValueChange={(value) => setSelectedRole(value)}
+                  style={{
+                    color: themeColors.text,
+                  }}
+                >
+                  {getAvailableRoles().map((role) => (
+                    <Picker.Item key={role.value} label={role.label} value={role.value} />
+                  ))}
+                </Picker>
+              </PremiumCard>
             </View>
 
-            <Text style={styles.label}>Password *</Text>
-            <TextInput
-              style={styles.input}
+            <PremiumInput
+              label="Password"
               placeholder="Create a password"
               value={formData.password}
               onChangeText={(value) => handleChange('password', value)}
               secureTextEntry
+              editable={!isLoading}
             />
 
-            <Text style={styles.label}>Confirm Password *</Text>
-            <TextInput
-              style={styles.input}
+            <PremiumInput
+              label="Confirm Password"
               placeholder="Confirm your password"
               value={formData.confirmPassword}
               onChangeText={(value) => handleChange('confirmPassword', value)}
               secureTextEntry
+              editable={!isLoading}
             />
 
-            {/* Show gym picker only for SUPER_USER */}
-            {isSuperUser ? (
-              <>
-                <Text style={styles.label}>Select Gym (Optional)</Text>
-                <View style={styles.pickerContainer}>
+            {/* Gym Selection (SUPER_USER only) */}
+            {isSuperUser && (
+              <View>
+                <Text
+                  style={{
+                    ...typography.bodySmallEmphasized,
+                    color: themeColors.text,
+                    marginBottom: spacing.margin.sm,
+                  }}
+                >
+                  Gym (Optional)
+                </Text>
+                <PremiumCard variant="elevated">
                   <Picker
                     selectedValue={formData.gym}
                     onValueChange={(value) => handleChange('gym', value)}
-                    style={styles.picker}
+                    style={{
+                      color: themeColors.text,
+                    }}
                   >
                     <Picker.Item label="Select a gym (optional)" value="" />
                     {gyms.map((gym) => (
                       <Picker.Item key={gym.id} label={gym.name} value={gym.id.toString()} />
                     ))}
                   </Picker>
-                </View>
-              </>
-            ) : (
-              // For non-SUPER_USER, gymId is auto-filled from localStorage (hidden field)
-              <TextInput
-                style={[styles.input, { display: 'none' }]}
-                value={formData.gym}
-                onChangeText={(value) => handleChange('gym', value)}
-              />
+                </PremiumCard>
+              </View>
             )}
 
-            <TouchableOpacity
-              style={styles.signupButton}
+            <PremiumButton
               onPress={handleSignup}
+              title="Create Account"
+              variant="primary"
+              size="lg"
+              loading={isLoading}
+              fullWidth
               disabled={isLoading}
-            >
-              {isLoading ? (
-                <ActivityIndicator color="#FFFFFF" />
-              ) : (
-                <Text style={styles.signupButtonText}>Create Account</Text>
-              )}
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.loginButton}
-              onPress={() => navigation.navigate('Login')}
-            >
-              <Text style={styles.loginText}>
-                {/* Already have an account? <Text style={styles.loginLink}>Sign In</Text> */}
-              </Text>
-            </TouchableOpacity>
+            />
           </View>
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F8FAFC',
-  },
-  scrollContent: {
-    flexGrow: 1,
-  },
-  content: {
-    flex: 1,
-    justifyContent: 'center',
-    paddingHorizontal: 24,
-    paddingVertical: 40,
-  },
-  header: {
-    alignItems: 'center',
-    marginBottom: 32,
-  },
-  title: {
-    fontSize: 32,
-    fontWeight: 'bold',
-    color: '#3B82F6',
-    marginBottom: 8,
-  },
-  subtitle: {
-    fontSize: 16,
-    color: '#64748B',
-  },
-  form: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 24,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 3,
-  },
-  row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  halfWidth: {
-    width: '48%',
-  },
-  label: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#0F172A',
-    marginBottom: 8,
-    marginTop: 8,
-  },
-  input: {
-    backgroundColor: '#F8FAFC',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    borderRadius: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    fontSize: 16,
-  },
-  signupButton: {
-    backgroundColor: '#3B82F6',
-    borderRadius: 8,
-    paddingVertical: 14,
-    alignItems: 'center',
-    marginTop: 24,
-  },
-  signupButtonText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  loginButton: {
-    alignItems: 'center',
-    marginTop: 16,
-  },
-  loginText: {
-    color: '#64748B',
-    fontSize: 14,
-  },
-  loginLink: {
-    color: '#3B82F6',
-    fontWeight: '600',
-  },
-  pickerContainer: {
-    backgroundColor: '#F8FAFC',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    borderRadius: 8,
-    marginBottom: 8,
-  },
-  picker: {
-    height: 50,
-    color: '#0F172A',
-  },
-});
-
 export default SignupScreen;
-

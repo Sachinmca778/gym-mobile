@@ -1,298 +1,256 @@
-import React, { useContext } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  Alert,
-  SafeAreaView,
-  Switch,
-} from 'react-native';
+import React, { useState } from 'react';
+import { View, ScrollView, Alert, Switch, Text } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
-import { Icon } from 'react-native-paper';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { useTheme } from '../../theme/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
+import { PremiumCard, PremiumHeader, PremiumButton } from '../../components';
+import { spacing, typography } from '../../theme';
+import { Platform } from 'react-native';
 
 const ProfileScreen = () => {
   const navigation = useNavigation<any>();
+  const { colors: themeColors, isDark, toggleTheme } = useTheme();
   const { user, logout } = useAuth();
-  const [notificationsEnabled, setNotificationsEnabled] = React.useState(true);
+  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
 
   const handleLogout = async () => {
-    console.log('Logout button pressed!'); // Debug log
-    Alert.alert(
-      'Logout',
-      'Are you sure you want to logout?',
-      [
-        {
-          text: 'Cancel',
-          style: 'cancel',
-        },
-        {
-          text: 'Logout',
-          style: 'destructive',
-          onPress: async () => {
-            console.log('Logout confirmed!'); // Debug log
-            try {
-              // Use the centralized logout function from AuthContext
-              await logout();
+    if (Platform.OS === 'web') {
+      const ok = window.confirm('Are you sure you want to logout?');
+      if (!ok) return;
+    } else {
+      return new Promise((resolve) => {
+        Alert.alert(
+          'Logout',
+          'Are you sure you want to logout?',
+          [
+            { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+            {
+              text: 'Logout',
+              style: 'destructive',
+              onPress: () => resolve(true),
+            },
+          ],
+          { cancelable: false }
+        );
+      }).then(async (confirmed) => {
+        if (!confirmed) return;
+        performLogout();
+      });
+    }
 
-              // Reset navigation to login screen
-              navigation.reset({
-                index: 0,
-                routes: [{ name: 'Login' }],
-              });
-            } catch (error) {
-              console.error('Logout error:', error);
-              // Even if logout fails, navigate to login
-              navigation.reset({
-                index: 0,
-                routes: [{ name: 'Login' }],
-              });
-            }
-          },
-        },
-      ]
-    );
+    performLogout();
+  };
+
+  const performLogout = async () => {
+    try {
+      await logout();
+      navigation.reset({
+        index: 0,
+        routes: [{ name: 'Login' }],
+      });
+    } catch (error) {
+      console.error('[v0] Logout error:', error);
+      navigation.reset({
+        index: 0,
+        routes: [{ name: 'Login' }],
+      });
+    }
   };
 
   const menuItems = [
     {
-      icon: 'account',
-      title: 'My Profile',
-      subtitle: 'View and edit your account',
-      onPress: () => Alert.alert('Info', 'Profile editing coming soon'),
-    },
-    {
       icon: 'credit-card',
-      title: 'My Payment History',
-      subtitle: 'View your payment transactions',
+      title: 'Payment History',
+      subtitle: 'View your transactions',
       onPress: () => navigation.navigate('MyPaymentHistory'),
     },
     {
       icon: 'bell',
       title: 'Notifications',
       subtitle: 'Manage notification settings',
-      onPress: () => {},
       hasSwitch: true,
+      value: notificationsEnabled,
+      onToggle: setNotificationsEnabled,
+    },
+    {
+      icon: 'moon' as const,
+      title: isDark ? 'Light Mode' : 'Dark Mode',
+      subtitle: 'Toggle theme',
+      onPress: toggleTheme,
     },
     {
       icon: 'shield-check',
       title: 'Privacy & Security',
-      subtitle: 'Password and security settings',
-      onPress: () => Alert.alert('Info', 'Privacy settings coming soon'),
+      subtitle: 'Manage your privacy settings',
+      onPress: () => Alert.alert('Info', 'Coming soon'),
     },
     {
       icon: 'help-circle',
       title: 'Help & Support',
-      subtitle: 'Get help with the app',
-      onPress: () => Alert.alert('Support', 'Contact: support@gymapp.com'),
-    },
-    {
-      icon: 'information',
-      title: 'About',
-      subtitle: 'App version and info',
-      onPress: () => Alert.alert('Gym CRM Mobile', 'Version 1.0.0\nGym Management System'),
+      subtitle: 'Get help and support',
+      onPress: () => Alert.alert('Info', 'Coming soon'),
     },
   ];
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Profile</Text>
-        <Text style={styles.subtitle}>Manage your account</Text>
-      </View>
+    <SafeAreaView style={{ flex: 1, backgroundColor: themeColors.background }} edges={['top', 'left', 'right']}>
+      <PremiumHeader title="Profile" />
 
-      {/* User Info Card */}
-      <View style={styles.userCard}>
-        <View style={styles.avatarContainer}>
-          <Icon source="account-circle" size={64} color="#3B82F6" />
-        </View>
-        <View style={styles.userInfo}>
-          <Text style={styles.userName}>
-            {user?.firstName} {user?.lastName}
-          </Text>
-          <Text style={styles.userEmail}>{user?.username}</Text>
-          <View style={styles.roleBadge}>
-            <Text style={styles.roleText}>{user?.role}</Text>
+      <ScrollView
+        contentContainerStyle={{
+          paddingHorizontal: spacing.padding.base,
+          paddingVertical: spacing.padding.lg,
+          paddingBottom: spacing.padding.xxxl,
+        }}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* User Info Card */}
+        <PremiumCard variant="elevated" style={{ marginBottom: spacing.margin.xl }}>
+          <View style={{ alignItems: 'center' }}>
+            <View
+              style={{
+                width: 80,
+                height: 80,
+                borderRadius: 40,
+                backgroundColor: themeColors.primary,
+                justifyContent: 'center',
+                alignItems: 'center',
+                marginBottom: spacing.margin.lg,
+                opacity: 0.8,
+              }}
+            >
+              <Text
+                style={{
+                  color: '#ffffff',
+                  fontSize: 32,
+                  fontWeight: 'bold',
+                }}
+              >
+                {user?.username?.charAt(0).toUpperCase()}
+              </Text>
+            </View>
+            <Text
+              style={{
+                ...typography.h2,
+                color: themeColors.text,
+                marginBottom: spacing.margin.xs,
+                textAlign: 'center',
+              }}
+            >
+              {user?.username}
+            </Text>
+            <Text
+              style={{
+                ...typography.body,
+                color: themeColors.textSecondary,
+                marginBottom: spacing.margin.xs,
+                textAlign: 'center',
+              }}
+            >
+              {user?.role}
+            </Text>
+            <View
+              style={{
+                paddingHorizontal: spacing.padding.base,
+                paddingVertical: spacing.padding.xs,
+                borderRadius: spacing.radius.md,
+                backgroundColor: themeColors.primary + '20',
+                marginTop: spacing.margin.base,
+              }}
+            >
+              <Text
+                style={{
+                  ...typography.caption,
+                  color: themeColors.primary,
+                  fontWeight: '600',
+                }}
+              >
+                Admin Account
+              </Text>
+            </View>
           </View>
+        </PremiumCard>
+
+        {/* Menu Items */}
+        <View style={{ gap: spacing.gap.base, marginBottom: spacing.margin.xl }}>
+          {menuItems.map((item, index) => (
+            <PremiumCard
+              key={index}
+              variant="elevated"
+              onPress={!item.hasSwitch ? item.onPress : undefined}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
+                  <View
+                    style={{
+                      width: 44,
+                      height: 44,
+                      borderRadius: 8,
+                      backgroundColor: themeColors.primary + '20',
+                      justifyContent: 'center',
+                      alignItems: 'center',
+                      marginRight: spacing.margin.base,
+                    }}
+                  >
+                    <MaterialCommunityIcons
+                      name={item.icon as any}
+                      size={20}
+                      color={themeColors.primary}
+                    />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text
+                      style={{
+                        ...typography.bodyEmphasized,
+                        color: themeColors.text,
+                        marginBottom: spacing.margin.xs,
+                      }}
+                    >
+                      {item.title}
+                    </Text>
+                    <Text
+                      style={{
+                        ...typography.bodySmall,
+                        color: themeColors.textSecondary,
+                      }}
+                    >
+                      {item.subtitle}
+                    </Text>
+                  </View>
+                </View>
+                {item.hasSwitch ? (
+                  <Switch
+                    value={item.value}
+                    onValueChange={item.onToggle}
+                    trackColor={{ false: themeColors.border, true: themeColors.primary + '80' }}
+                    thumbColor={item.value ? themeColors.primary : themeColors.textSecondary}
+                  />
+                ) : (
+                  <MaterialCommunityIcons
+                    name="chevron-right"
+                    size={20}
+                    color={themeColors.textSecondary}
+                  />
+                )}
+              </View>
+            </PremiumCard>
+          ))}
         </View>
-      </View>
 
-      {/* Menu Items */}
-      <View style={styles.menuContainer}>
-        {menuItems.map((item, index) => (
-          <TouchableOpacity
-            key={index}
-            style={styles.menuItem}
-            onPress={item.onPress}
-            activeOpacity={0.7}
-          >
-            <View style={styles.menuIcon}>
-              <Icon source={item.icon} size={24} color="#3B82F6" />
-            </View>
-            <View style={styles.menuContent}>
-              <Text style={styles.menuTitle}>{item.title}</Text>
-              <Text style={styles.menuSubtitle}>{item.subtitle}</Text>
-            </View>
-            {item.hasSwitch ? (
-              <Switch
-                value={notificationsEnabled}
-                onValueChange={setNotificationsEnabled}
-                trackColor={{ false: '#E2E8F0', true: '#3B82F6' }}
-                thumbColor="#FFFFFF"
-              />
-            ) : (
-              <Icon source="chevron-right" size={20} color="#94A3B8" />
-            )}
-          </TouchableOpacity>
-        ))}
-      </View>
-
-      {/* Logout Button */}
-      <View style={styles.logoutContainer}>
-        <TouchableOpacity style={styles.logoutButton} onPress={handleLogout} activeOpacity={0.7} >
-          <Icon source="logout" size={20} color="#EF4444" />
-          <Text style={styles.logoutText}>Logout</Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* App Version */}
-      <Text style={styles.versionText}>Gym CRM Mobile v1.0.0</Text>
+        {/* Logout Button */}
+        <PremiumButton
+          onPress={handleLogout}
+          title="Logout"
+          variant="danger"
+          size="lg"
+          fullWidth
+          icon={<MaterialCommunityIcons name="logout" size={20} color="#ffffff" />}
+        />
+      </ScrollView>
     </SafeAreaView>
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F8FAFC',
-  },
-  header: {
-    padding: 16,
-    paddingTop: 40,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: '#0F172A',
-  },
-  subtitle: {
-    fontSize: 14,
-    color: '#64748B',
-    marginTop: 2,
-  },
-  userCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    marginHorizontal: 16,
-    marginTop: 8,
-    padding: 20,
-    borderRadius: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  avatarContainer: {
-    marginRight: 16,
-  },
-  userInfo: {
-    flex: 1,
-  },
-  userName: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#0F172A',
-  },
-  userEmail: {
-    fontSize: 14,
-    color: '#64748B',
-    marginTop: 2,
-  },
-  roleBadge: {
-    backgroundColor: '#EFF6FF',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 12,
-    marginTop: 8,
-    alignSelf: 'flex-start',
-  },
-  roleText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#3B82F6',
-    textTransform: 'uppercase',
-  },
-  menuContainer: {
-    backgroundColor: '#FFFFFF',
-    marginHorizontal: 16,
-    marginTop: 16,
-    borderRadius: 16,
-    padding: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  menuItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 12,
-    borderRadius: 12,
-  },
-  menuIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    backgroundColor: '#EFF6FF',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 12,
-  },
-  menuContent: {
-    flex: 1,
-  },
-  menuTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#0F172A',
-  },
-  menuSubtitle: {
-    fontSize: 12,
-    color: '#64748B',
-    marginTop: 2,
-  },
-  logoutContainer: {
-    marginHorizontal: 16,
-    marginTop: 16,
-  },
-  logoutButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#EF4444',
-    borderRadius: 12,
-    paddingVertical: 14,
-  },
-  logoutText: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#EF4444',
-    marginLeft: 8,
-  },
-  versionText: {
-    textAlign: 'center',
-    fontSize: 12,
-    color: '#94A3B8',
-    marginTop: 24,
-    marginBottom: 16,
-  },
-});
-
 export default ProfileScreen;
-

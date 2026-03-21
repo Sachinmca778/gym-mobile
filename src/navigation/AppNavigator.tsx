@@ -2,9 +2,9 @@ import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createDrawerNavigator } from '@react-navigation/drawer';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Icon } from 'react-native-paper';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../theme/ThemeContext';
 import { canAccessScreen, getRolePermissions } from '../utils/permissions';
 
 // Auth Screens
@@ -41,6 +41,7 @@ const BottomTab = createBottomTabNavigator<BottomTabParamList>();
 // Drawer Navigator with permission-based menu items
 const DrawerNavigator = () => {
   const { user } = useAuth();
+  const { colors: themeColors } = useTheme();
   const permissions = getRolePermissions(user?.role || '');
 
   // Define menu items with their required permissions
@@ -76,14 +77,17 @@ const DrawerNavigator = () => {
       drawerContent={(props) => <CustomSidebar {...props} />}
       screenOptions={{
         headerStyle: {
-          backgroundColor: '#3B82F6',
+          backgroundColor: themeColors.background,
+          borderBottomWidth: 1,
+          borderBottomColor: themeColors.border,
         },
-        headerTintColor: '#FFFFFF',
+        headerTintColor: themeColors.text,
         headerTitleStyle: {
-          fontWeight: 'bold',
+          fontWeight: '700',
+          color: themeColors.text,
         },
-        drawerActiveTintColor: '#3B82F6',
-        drawerInactiveTintColor: '#64748B',
+        drawerActiveTintColor: themeColors.primary,
+        drawerInactiveTintColor: themeColors.textSecondary,
         drawerLabelStyle: {
           marginLeft: -20,
           fontSize: 15,
@@ -98,7 +102,7 @@ const DrawerNavigator = () => {
           options={{
             title: item.name === 'Signup' ? 'Create User' : item.name,
             drawerIcon: ({ focused, color, size }) => (
-              <Icon source={item.icon} size={size} color={color} />
+              <MaterialCommunityIcons name={item.icon} size={size} color={color} />
             ),
           }}
         />
@@ -109,9 +113,10 @@ const DrawerNavigator = () => {
 
 const AppNavigator = () => {
   const { isAuthenticated, isLoading, user } = useAuth();
+  const { colors: themeColors } = useTheme();
 
   if (isLoading) {
-    return null; // Or show a loading screen
+    return null;
   }
 
   const renderStackScreen = (name: keyof RootStackParamList, component: any, options: any) => {
@@ -133,11 +138,14 @@ const AppNavigator = () => {
       <Stack.Navigator
         screenOptions={{
           headerStyle: {
-            backgroundColor: '#3B82F6',
+            backgroundColor: themeColors.background,
+            borderBottomWidth: 1,
+            borderBottomColor: themeColors.border,
           },
-          headerTintColor: '#FFFFFF',
+          headerTintColor: themeColors.text,
           headerTitleStyle: {
-            fontWeight: 'bold',
+            fontWeight: '700',
+            color: themeColors.text,
           },
         }}
       >
